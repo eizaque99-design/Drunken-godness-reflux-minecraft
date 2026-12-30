@@ -1,0 +1,35 @@
+name: Compilar DGR
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Baixar o MDK do Forge 1.12.2 e colocar o codigo
+        run: |
+          curl -fL -o mdk.zip https://maven.minecraftforge.net/net/minecraftforge/forge/1.12.2-14.23.5.2860/forge-1.12.2-14.23.5.2860-mdk.zip
+          unzip -q mdk.zip -d mdk
+          rm -rf mdk/src
+          cp -r src mdk/src
+          sed -i "s/^version = .*/version = '0.2'/; s/^group *= .*/group = 'com.dgr'/; s/^archivesBaseName = .*/archivesBaseName = 'dgr'/" mdk/build.gradle
+
+      - name: Compilar
+        working-directory: mdk
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dgr-jar
+          path: mdk/build/libs/*.jar
